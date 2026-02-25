@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Application - WebSocket Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .connection-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-connect {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-connect:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-disconnect {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-send {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-send:hover {
+            background: #059669;
+        }
+        
+        .status {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .status.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status.disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .chat-section {
+            margin-bottom: 20px;
+        }
+        
+        #messages {
+            height: 400px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            background: white;
+            margin-bottom: 15px;
+        }
+        
+        .message {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.sent {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .message.received {
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+        }
+        
+        .message.system {
+            background: #f3f4f6;
+            border-left: 4px solid #6b7280;
+            font-style: italic;
+        }
+        
+        .message-header {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 5px;
+        }
+        
+        .message-text {
+            color: #1f2937;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Chat Application Test</h1>
+        
+        <div class="connection-section">
+            <div class="status disconnected" id="status">Disconnected</div>
+            
+            <div class="input-group">
+                <input type="text" id="userId" placeholder="Your User ID (e.g., user_1)" value="user_1">
+                <button class="btn-connect" onclick="connect()">Connect</button>
+                <button class="btn-disconnect" onclick="disconnect()">Disconnect</button>
+            </div>
+        </div>
+        
+        <div class="chat-section">
+            <div id="messages"></div>
+            
+            <div class="input-group">
+                <input type="text" id="chatId" placeholder="Chat ID (e.g., chat_1)" value="chat_1">
+            </div>
+            
+            <div class="input-group">
+                <input type="text" id="recipientId" placeholder="Recipient User ID (e.g., user_2)" value="user_2">
+            </div>
+            
+            <div class="input-group">
+                <input type="text" id="messageText" placeholder="Type your message..." 
+                       onkeypress="if(event.key === 'Enter') sendMessage()">
+                <button class="btn-send" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        const messagesDiv = document.getElementById('messages');
+        const statusDiv = document.getElementById('status');
+        
+        function addMessage(type, sender, text, time) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const header = document.createElement('div');
+            header.className = 'message-header';
+            header.textContent = `${sender} • ${time}`;
+            
+            const textDiv = document.createElement('div');
+            textDiv.className = 'message-text';
+            textDiv.textContent = text;
+            
+            messageDiv.appendChild(header);
+            messageDiv.appendChild(textDiv);
+            messagesDiv.appendChild(messageDiv);
+            
+            // Auto-scroll to bottom
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function updateStatus(connected) {
+            if (connected) {
+                statusDiv.textContent = '✅ Connected';
+                statusDiv.className = 'status connected';
+            } else {
+                statusDiv.textContent = '❌ Disconnected';
+                statusDiv.className = 'status disconnected';
+            }
+        }
+        
+        function connect() {
+            const userId = document.getElementById('userId').value;
+            
+            if (!userId) {
+                alert('Please enter a user ID');
+                return;
+            }
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                alert('Already connected');
+                return;
+            }
+            
+            // Connect to WebSocket (adjust URL if needed)
+            ws = new WebSocket(`ws://localhost:8000/ws?user_id=${userId}`);
+            
+            ws.onopen = () => {
+                updateStatus(true);
+                addMessage('system', 'System', `Connected as ${userId}`, new Date().toLocaleTimeString());
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'message') {
+                    addMessage('received', data.sender_id, data.text, new Date(data.created_at).toLocaleTimeString());
+                } else if (data.type === 'message_sent') {
+                    addMessage('sent', 'You', data.text, new Date(data.created_at).toLocaleTimeString());
+                } else if (data.type === 'message_deleted') {
+                    addMessage('system', 'System', `Message ${data.message_id} was deleted`, new Date().toLocaleTimeString());
+                } else if (data.type === 'error') {
+                    addMessage('system', 'Error', data.message, new Date().toLocaleTimeString());
+                }
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                addMessage('system', 'System', 'Connection error occurred', new Date().toLocaleTimeString());
+            };
+            
+            ws.onclose = () => {
+                updateStatus(false);
+                addMessage('system', 'System', 'Disconnected from server', new Date().toLocaleTimeString());
+            };
+        }
+        
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+        
+        function sendMessage() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('Not connected. Please connect first.');
+                return;
+            }
+            
+            const chatId = document.getElementById('chatId').value;
+            const recipientId = document.getElementById('recipientId').value;
+            const text = document.getElementById('messageText').value;
+            
+            if (!chatId || !text) {
+                alert('Please enter chat ID and message text');
+                return;
+            }
+            
+            const message = {
+                chat_id: chatId,
+                text: text,
+                recipient_id: recipientId || undefined
+            };
+            
+            ws.send(JSON.stringify(message));
+            
+            // Clear input
+            document.getElementById('messageText').value = '';
+        }
+    </script>
+</body>
+</html>

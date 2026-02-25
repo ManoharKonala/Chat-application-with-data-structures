@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Auth Screen -->
+    <div class="login-container" id="auth-screen">
+        <div class="login-box">
+            <h1>🚀 Chat App</h1>
+
+            <!-- Login Form -->
+            <div id="login-form">
+                <input type="text" id="login-username" placeholder="Username">
+                <input type="password" id="login-password" placeholder="Password">
+                <button onclick="handleLogin()">Login</button>
+                <p class="auth-switch">Don't have an account? <a href="#" onclick="showSignup()">Sign Up</a></p>
+            </div>
+
+            <!-- Signup Form -->
+            <div id="signup-form" style="display: none;">
+                <input type="text" id="signup-username" placeholder="Choose Username (min 3 chars)">
+                <input type="text" id="signup-display-name" placeholder="Display Name (optional)">
+                <input type="password" id="signup-password" placeholder="Password (min 4 chars)">
+                <button onclick="handleSignup()">Create Account</button>
+                <p class="auth-switch">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+            </div>
+
+            <p id="auth-error" class="error-msg"></p>
+        </div>
+    </div>
+
+    <!-- Main App (hidden until login) -->
+    <div class="app-container" id="main-app" style="display: none;">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar my-avatar"><i class="fas fa-user"></i></div>
+                    <span id="current-user-display">User</span>
+                </div>
+                <div class="header-actions">
+                    <button title="New Group" onclick="showCreateGroupModal()"><i class="fas fa-users"></i></button>
+                    <button title="New Chat" onclick="showUserListModal()"><i
+                            class="fas fa-comment-medical"></i></button>
+                    <button title="Logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+
+            <div class="search-bar">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search or start new chat">
+                </div>
+            </div>
+
+            <div class="chat-list" id="chat-list">
+                <!-- Chat items will be injected here -->
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-area" id="chat-area">
+            <div class="no-chat-selected" id="no-chat-selected">
+                <div class="welcome-message">
+                    <i class="fas fa-comments" style="font-size: 4rem; color: #e2e8f0; margin-bottom: 20px;"></i>
+                    <h2>Welcome to Chat App</h2>
+                    <p>Select a chat to start messaging, or create a new one!</p>
+                </div>
+            </div>
+
+            <div class="chat-room" id="chat-room" style="display: none;">
+                <div class="chat-header">
+                    <div class="chat-info">
+                        <div class="avatar" id="chat-header-avatar"><i class="fas fa-users"></i></div>
+                        <div class="chat-details">
+                            <h3 id="chat-header-name">Group Name</h3>
+                            <span id="chat-header-status" class="status-text">tap here for group info</span>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <button title="Search"><i class="fas fa-search"></i></button>
+                        <button title="More"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                </div>
+
+                <div class="messages-container" id="messages-container">
+                    <!-- Messages will be injected here -->
+                </div>
+
+                <div class="chat-input-area">
+                    <button class="icon-btn"><i class="far fa-smile"></i></button>
+                    <button class="icon-btn"><i class="fas fa-paperclip"></i></button>
+                    <input type="text" id="message-input" placeholder="Type a message"
+                        onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="user-list-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>New Chat</h3>
+                <span class="close-btn" onclick="closeModal('user-list-modal')">&times;</span>
+            </div>
+            <div class="user-list" id="global-user-list">
+                <!-- Users injected here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="create-group-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create Group</h3>
+                <span class="close-btn" onclick="closeModal('create-group-modal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="group-name-input" placeholder="Group Subject">
+                <p>Select Participants:</p>
+                <div class="user-list-multi" id="group-user-list">
+                    <!-- Checkbox users here -->
+                </div>
+                <button class="primary-btn" onclick="createGroup()">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Undo Toast -->
+    <div id="undo-toast" class="toast">
+        Message sent <button onclick="undoLastMessage()">Undo</button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
